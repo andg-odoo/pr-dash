@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Iterator
 
 
-SCHEMA_VERSION = 36
+SCHEMA_VERSION = 37
 # A fetched_at no fetch ever wrote, so the row is fetched in full, its Discussion with it.
 UNFETCHED = "1970-01-01T00:00:00+00:00"
 
@@ -160,6 +160,7 @@ CREATE TABLE mine_mergebot (
   checks       TEXT NOT NULL DEFAULT '[]',
   linked       TEXT NOT NULL DEFAULT '[]',
   reason       TEXT,
+  merged_sha   TEXT,
   fetched_at   TEXT NOT NULL
 );
 """
@@ -647,6 +648,10 @@ def _migrate(conn: sqlite3.Connection, db_path: Path) -> None:
         cols = {r[1] for r in conn.execute("PRAGMA table_info(mine)").fetchall()}
         if "behind" not in cols:
             conn.execute("ALTER TABLE mine ADD COLUMN behind INTEGER")
+    if current < 37:
+        cols = {r[1] for r in conn.execute("PRAGMA table_info(mine_mergebot)").fetchall()}
+        if "merged_sha" not in cols:
+            conn.execute("ALTER TABLE mine_mergebot ADD COLUMN merged_sha TEXT")
     conn.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
 
 
@@ -1246,6 +1251,7 @@ def upsert_mine_mergebot(conn: sqlite3.Connection, pr_id: str, state: dict,
         "checks": json.dumps(state["checks"]),
         "linked": json.dumps(state["linked"]),
         "reason": state["reason"],
+        "merged_sha": state["merged_sha"],
         "fetched_at": fetched_at,
     }, ["pr_id"])
 

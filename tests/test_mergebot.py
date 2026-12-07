@@ -69,7 +69,8 @@ def test_red_check_not_overridden():
 
 
 def test_final_states():
-    for name in ["odoo_odoo_290657_merged", "odoo_odoo_291981_merged_forward_port"]:
+    names = ["odoo_odoo_290657_merged", "odoo_odoo_291981_merged_forward_port"]
+    for name in names:
         state = _parse(name)
         assert (state.state, state.r_plus, state.merge_method, state.linked) == (
             "merged",
@@ -78,6 +79,8 @@ def test_final_states():
             [],
         )
         assert {(c.status, c.overridden) for c in state.checks} == {(None, False)}
+    assert [_parse(n).merged_sha for n in names] == [
+        "a9358d757ce2e9b683df50c01dd8c4946d945b0c", "5f1f9590367c74ca3d73964e9b0fad7436a5f8c2"]
     merged = _parse("odoo_odoo_290657_merged").checks
     assert (len(merged), merged[0].description) == (
         9,

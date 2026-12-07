@@ -25,6 +25,7 @@ _LINKED_RE = re.compile(r"([\w.-]+/[\w.-]+)#(\d+)")
 _TABLE_HREF_RE = re.compile(r"/([\w.-]+/[\w.-]+)/pull/(\d+)")
 _GITHUB_PR_RE = re.compile(r"https://github\.com/([\w.-]+/[\w.-]+)/pull/(\d+)")
 _RUNBOT_BATCH_RE = re.compile(r"https://runbot\.odoo\.com/runbot/batch/\d+")
+_COMMIT_HREF_RE = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/commit/([0-9a-f]{40})$")
 _VOID_TAGS = frozenset(
     {
         "area",
@@ -78,6 +79,7 @@ class MergebotState:
     merge_method: bool | None = None
     linked: list[LinkedPR] = field(default_factory=list)
     reason: str | None = None
+    merged_sha: str | None = None
 
 
 @dataclass
@@ -276,12 +278,21 @@ def _parse_page(root: _Node) -> MergebotState:
             state,
             checks=_statuses(info),
             linked=_linked(info, blockers),
+            merged_sha=_merged_sha(info) if state == "merged" else None,
         )
     if kind == "alert-primary":
         return MergebotState("staged", linked=_linked(info, blockers))
     if kind == "alert-info":
         return _parse_open(info, blockers)
     raise _Unparseable(f"unexpected state alert {kind!r}")
+
+
+def _merged_sha(info: _Node) -> str | None:
+    """The commit the success alert's "Merged at" links to."""
+    for a in info.elements:
+        if a.tag == "a" and (m := _COMMIT_HREF_RE.match(a.attrs.get("href") or "")):
+            return m.group(1)
+    return None
 
 
 def _parse_open(info: _Node, blockers: dict) -> MergebotState:

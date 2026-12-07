@@ -213,7 +213,7 @@ def test_migration_adds_mine_tables_to_v23_db(tmp_path):
     db.upsert_tab_seen(conn, "mine", {"pr_id": "odoo/odoo#2", "state": "OPEN", "seen_at": "t"})
     db.upsert_mine_mergebot(conn, "odoo/odoo#2", {
         "state": "blocked", "r_plus": False, "merge_method": True, "checks": [],
-        "linked": [], "reason": None}, "t")
+        "linked": [], "reason": None, "merged_sha": None}, "t")
     assert [r["id"] for r in db.list_mine(conn)] == ["odoo/odoo#2"]
     assert db.list_mine_mergebot(conn)["odoo/odoo#2"]["r_plus"] is False
     assert [r["id"] for r in db.list_tracked(conn)] == ["odoo/odoo#1"]

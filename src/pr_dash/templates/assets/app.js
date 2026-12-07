@@ -306,6 +306,17 @@
       .addEventListener("mouseleave", () => paint(0));
   }
 
+  function copyMergedComment(btn, text) {
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = "copied";
+      btn.classList.add("copied");
+      setTimeout(() => {
+        btn.textContent = "merged in";
+        btn.classList.remove("copied");
+      }, 1400);
+    });
+  }
+
   const DIFF_HEAVY_LINES = 300;
   const NOISY_RE = /(\.(po|pot|map|lock)$)|(\.min\.(js|css)$)|((^|\/)(package-lock\.json|yarn\.lock|pnpm-lock\.yaml)$)/i;
 
@@ -1412,6 +1423,9 @@
         </div>
 
         <div class="detail-links">
+          ${s.merged_comment ? `<button class="discord-btn mine-merged-copy" type="button"
+            title="Copy the task chatter comment listing where this Branch set merged"
+            >merged in</button>` : ""}
           <button class="detail-hide" type="button" data-key="x">${isMineDismissed(s) ? "Restore" : "Dismiss"}</button>
           ${refreshButton(s.members.map(m => m.id))}
         </div>`, tabs: [{ label: "Overview", sections: () => `
@@ -1812,6 +1826,8 @@
     const d = VIEWS[activeTab];
     const refresh = e.target.closest(".detail-refresh");
     if (refresh) return refreshRows(refresh);
+    const copy = e.target.closest(".mine-merged-copy");
+    if (copy) return copyMergedComment(copy, viewRow(d, d.selected).merged_comment);
     const btn = e.target.closest("[data-key]");
     if (btn) mark(d, btn.dataset.key, d.selected, d.clickAdvances);
   });

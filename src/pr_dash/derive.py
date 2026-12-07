@@ -819,6 +819,10 @@ _CI_WORST_FIRST = {"failure": "red", "pending": "pending", "success": "green"}
 
 
 _BANDS = ("needs", "open", "done")
+CHATTER_NAMES = {
+    "odoo/odoo": "community", "odoo/enterprise": "enterprise", "odoo/iap-apps": "iap-apps",
+    "odoo/upgrade": "upgrade",
+}
 
 
 def branch_sets(
@@ -885,6 +889,8 @@ def branch_sets(
         ]).encode()).hexdigest()[:16]
         acknowledged = acks.get(key) == fingerprint
         task = _BRANCH_TASK_RE.search(key)
+        fw_rows = sorted((r for r, _ in chains), key=lambda r: branch_order(r["target_branch"]))
+        comment = done and _merged_comment([row for row, _ in group] + fw_rows, mergebot_states)
         sets.append({
             "key": key,
             "task": task and task.group(1),
@@ -897,6 +903,7 @@ def branch_sets(
             "acknowledged": acknowledged,
             "fingerprint": fingerprint,
             "band": "done" if done else "needs" if actions and not acknowledged else "open",
+            **({"merged_comment": comment} if comment else {}),
         })
     sets.sort(key=lambda s: max(m["updated_at"] or "" for m in s["members"]), reverse=True)
     sets.sort(key=lambda s: (
@@ -904,6 +911,28 @@ def branch_sets(
         parse_iso(s["actions"][0]["since"]).timestamp() if s["band"] == "needs" else 0,
     ))
     return sets
+
+
+def _merged_comment(rows: list[dict], mergebot_states: dict[str, dict]) -> str | None:
+    """The task chatter line per target branch of `rows` with the commit Mergebot merged them at."""
+    links: dict[str, list[tuple[str, str]]] = {}
+    for row in rows:
+        page = mergebot_states.get(row["id"]) or {}
+        if page.get("state") != "merged" or row["repo"] not in CHATTER_NAMES:
+            continue
+        # A merged page read before the sha was parsed would leave a branch out of the comment.
+        if not page.get("merged_sha"):
+            return None
+        links.setdefault(row["target_branch"], []).append(
+            (CHATTER_NAMES[row["repo"]],
+             f"https://github.com/{row['repo']}/commit/{page['merged_sha']}"))
+    out = []
+    for branch, pairs in links.items():
+        if len(pairs) == 1:
+            out.append(f"Merged in {branch}: {pairs[0][1]}")
+        else:
+            out += [f"Merged in {branch}:", *(f"{name}: {url}" for name, url in pairs)]
+    return "\n".join(out) or None
 
 
 def _new_comments(stream: list[dict], prev: dict | None, login: str) -> int:

@@ -797,6 +797,36 @@ def test_chain_runs_in_odoo_branch_order_and_is_done_only_when_every_forward_por
     assert (done["band"], done["fyi"]) == ("done", ["fw 3/3 merged"])
 
 
+def test_done_set_lists_its_merged_commits_per_branch_for_the_task_chatter():
+    head = "saas-19.1-arca-6470810-andg"
+    rows = [_mine_row("odoo/odoo", 290657, head, state="CLOSED", baseRefName="saas-19.1"),
+            _mine_row("odoo/enterprise", 133776, head, state="CLOSED", baseRefName="saas-19.1"),
+            _mine_row("odoo/upgrade", 9000, head, state="CLOSED", baseRefName="master"),
+            _fw(291981, "master", state="CLOSED"),
+            _mine_row("odoo/enterprise", 140000, "master-fw", state="CLOSED",
+                      source="odoo/enterprise#133776", baseRefName="master")]
+
+    def merged(sha):
+        return dataclasses.asdict(mergebot.MergebotState("merged", merged_sha=sha * 40))
+
+    pages = {"odoo/odoo#290657": merged("a"), "odoo/enterprise#133776": merged("b"),
+             "odoo/upgrade#9000": merged("c"), "odoo/odoo#291981": merged("d"),
+             "odoo/enterprise#140000": dataclasses.asdict(mergebot.MergebotState("closed"))}
+    [s] = _sets(rows, pages)
+    assert (s["band"], s["merged_comment"]) == ("done", "\n".join([
+        "Merged in saas-19.1:",
+        f"community: https://github.com/odoo/odoo/commit/{'a' * 40}",
+        f"enterprise: https://github.com/odoo/enterprise/commit/{'b' * 40}",
+        "Merged in master:",
+        f"upgrade: https://github.com/odoo/upgrade/commit/{'c' * 40}",
+        f"community: https://github.com/odoo/odoo/commit/{'d' * 40}",
+    ]))
+    # One merged page read before the sha was parsed withholds the comment rather than drop a link.
+    pages["odoo/upgrade#9000"]["merged_sha"] = None
+    [s] = _sets(rows, pages)
+    assert "merged_comment" not in s
+
+
 def test_conflicted_or_red_forward_port_lifts_its_source():
     rows = [_SOURCE, _fw(291981, "master", checks=[("ci/runbot", "FAILURE")]),
             _fw(291857, "20.0", mergeable="CONFLICTING")]
