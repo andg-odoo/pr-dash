@@ -180,6 +180,35 @@ def test_an_archived_row_follows_its_pr_on_github(w):
     assert (w.row(ODOO)["state"], w.row(ODOO)["ping_at"]) == ("MERGED", None)
 
 
+def test_an_answer_to_my_review_reopens_the_archived_pr(w):
+    w.gh.add("odoo/odoo", 1, requested=["me"])
+    w.refresh()
+    w.clock.advance(hours=1)
+    w.gh.review(ODOO, "me")
+    w.clock.advance(hours=1)
+    w.gh.push(ODOO, "sha2")
+    w.refresh()
+    [item], _seen = render.build_payload(w.conn, "me", 30)
+    # A push after my approval is not mine to act on.
+    assert item["is_archived"] and "PUSH" in item["flags"]
+
+    w.clock.advance(hours=1)
+    w.gh.review(ODOO, "me", state="CHANGES_REQUESTED")
+    w.clock.advance(hours=1)
+    w.gh.push(ODOO, "sha3")
+    w.refresh()
+    [item], _seen = render.build_payload(w.conn, "me", 30)
+    assert not item["is_archived"] and "PUSH" in item["flags"]
+
+    w.clock.advance(hours=1)
+    w.gh.review(ODOO, "me")
+    w.clock.advance(hours=1)
+    w.gh.comment(ODOO, "alice", "done, ready for r+")
+    w.refresh()
+    [item], _seen = render.build_payload(w.conn, "me", 30)
+    assert not item["is_archived"] and "PING" in item["flags"]
+
+
 def test_a_hidden_archived_pr_is_never_pinged_until_a_push_ends_the_hide(w):
     w.gh.add("odoo/odoo", 1, requested=["me"])
     w.refresh()

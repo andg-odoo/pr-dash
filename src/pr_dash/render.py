@@ -245,7 +245,7 @@ def _make_item(bset: branch_set.BranchSet, my_login: str) -> dict:
 
     # Archive state: pair is archived only when both halves are archived;
     # if one half is still active, you're still being requested somewhere.
-    is_archived = all(m["archived_at"] for m in members)
+    all_archived = all(m["archived_at"] for m in members)
     archived_ats = [m["archived_at"] for m in members if m["archived_at"]]
     archived_at = max(archived_ats) if archived_ats else None
 
@@ -253,16 +253,18 @@ def _make_item(bset: branch_set.BranchSet, my_login: str) -> dict:
     # member with the most recent ping, and flag the item so triage can see it.
     pinged = [m for m in members if m.get("ping_at")]
     ping_member = max(pinged, key=lambda m: m["ping_at"]) if pinged else None
-    if is_archived and ping_member and "PING" not in flags:
+    if all_archived and ping_member and "PING" not in flags:
         flags.append("PING")
 
-    # Push landed after my review (same archived-but-open population): the PR is
-    # no longer mine to act on, so this flags without unarchiving - it says "what
-    # you reviewed is not what is there now", not "review this again".
+    # Push landed after my review (same archived-but-open population).
     pushed = [m for m in members if m.get("push_at")]
     push_member = max(pushed, key=lambda m: m["push_at"]) if pushed else None
-    if is_archived and push_member and "PUSH" not in flags:
+    if all_archived and push_member and "PUSH" not in flags:
         flags.append("PUSH")
+
+    # Authors rarely re-request, so a ping or a push answering my requested changes reopens it.
+    answered = ping_member or (push_member and my_reviewer["state"] != "APPROVED")
+    is_archived = all_archived and not answered
 
     comp = bset.companion
     companion = comp and {

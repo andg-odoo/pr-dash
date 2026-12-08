@@ -243,9 +243,10 @@ def list_prs(
 
     Flags: RE=re-review requested, MSG=awaiting my reply, CI!=failing CI,
     CFL=merge conflict, OLD=stale request, PEND!=you have an unsent review draft,
-    PING=an archived-but-open PR whose author asked for a re-review informally
-    (ping_at/ping_author/ping_snippet), PUSH=an archived-but-open PR whose head moved
-    after your review (push_at/push_sha). Buckets S/M/L/XL = rough complexity.
+    PING=a reviewed open PR whose author asked for a re-review informally
+    (ping_at/ping_author/ping_snippet), PUSH=a reviewed open PR whose head moved
+    after your review (push_at/push_sha). Either one is back in pending, except a
+    PUSH after your approval, which stays archived. Buckets S/M/L/XL = rough complexity.
 
     `companion` is the bundle's migration PR in odoo/upgrade, matched by head branch.
     It never shows up in the diff, so its absence means a data move has no upgrade script.
@@ -556,7 +557,7 @@ def review_history(
 @mcp.tool()
 def stats() -> dict:
     """Counts over the pending queue (by bucket, by flag, drafts, hidden) and the
-    archived history (by review verdict, by PR state, last 30 days, pinged)."""
+    archived history (by review verdict, by PR state, last 30 days, pushed)."""
     cfg = _get_cfg()
     items = query.load_items(cfg)
     out = query.stats(items)

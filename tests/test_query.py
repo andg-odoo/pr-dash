@@ -419,13 +419,13 @@ def test_summarize_exposes_ping_and_flag():
     assert s["ping_snippet"] == "ready for r+"
 
 
-def test_stats_counts_pinged_archived():
-    archived_ping = _item("odoo/odoo#7", is_archived=True, state="OPEN",
+def test_stats_counts_pushed_archived():
+    archived_push = _item("odoo/odoo#7", is_archived=True, state="OPEN",
                           my_review_state="APPROVED",
                           archived_at="2026-07-01T00:00:00+00:00",
-                          ping_at="2026-07-02T00:00:00Z")
+                          push_at="2026-07-02T00:00:00Z")
     archived_plain = _item("odoo/odoo#8", is_archived=True, state="MERGED",
                            my_review_state="APPROVED",
                            archived_at="2026-07-01T00:00:00+00:00")
-    st = query.stats([archived_ping, archived_plain, _item("odoo/odoo#9")])
-    assert st["archived"]["pinged"] == 1
+    st = query.stats([archived_push, archived_plain, _item("odoo/odoo#9")])
+    assert st["archived"]["pushed"] == 1

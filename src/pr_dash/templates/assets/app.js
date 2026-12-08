@@ -842,8 +842,8 @@
           { id: "show-hidden", label: "show hidden" },
         ] },
       },
-      // Archived and drafts are exclusive, and pinged or pushed only apply to archived rows.
-      keep: pr => pr.is_archived === ["archived", "pinged", "pushed"].some(s => filters.state.has(s))
+      // Archived and drafts are exclusive.
+      keep: pr => pr.is_archived === filters.state.has("archived")
         && pr.is_draft === filters.state.has("drafts"),
       lookChip: ["state", "updated"],
       sorts: {
