@@ -442,13 +442,14 @@ def test_push_none_without_a_review_of_mine():
     assert derive.detect_push_since_review(node, "me") is None
 
 
-def test_push_none_when_my_review_has_no_commit():
+def test_push_set_when_my_reviewed_commit_was_force_pushed_away():
     node = _shnode(
         reviews=[{"author": {"login": "me"}, "submittedAt": "2026-07-01T00:00:00Z",
-                  "state": "APPROVED", "commit": None}],
+                  "state": "CHANGES_REQUESTED", "commit": None}],
         head="bbb", head_at="2026-07-02T00:00:00Z",
     )
-    assert derive.detect_push_since_review(node, "me") is None
+    p = derive.detect_push_since_review(node, "me")
+    assert p == {"push_at": "2026-07-02T00:00:00Z", "push_sha": "bbb"}
 
 
 def test_push_falls_back_to_head_ref_oid_without_commits():

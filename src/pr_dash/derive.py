@@ -617,14 +617,11 @@ def detect_push_since_review(node: dict, my_login: str) -> dict | None:
     `node` is a fetch_archived_activity node: reviews.commit / commits / headRefOid.
     """
     reviews = (node.get("reviews") or {}).get("nodes") or []
-    mine = [
-        r for r in reviews
-        if _login(r) == my_login and r.get("submittedAt")
-        and (r.get("commit") or {}).get("oid")
-    ]
+    mine = [r for r in reviews if _login(r) == my_login and r.get("submittedAt")]
     if not mine:
         return None
-    reviewed_sha = max(mine, key=lambda r: r["submittedAt"])["commit"]["oid"]
+    # GitHub nulls the commit of a review whose sha a force-push removed from the branch.
+    reviewed_sha = (max(mine, key=lambda r: r["submittedAt"]).get("commit") or {}).get("oid")
 
     head_commits = (node.get("commits") or {}).get("nodes") or []
     head = (head_commits[-1].get("commit") or {}) if head_commits else {}
