@@ -346,7 +346,7 @@ def get_comments(ref: str, include_bots: bool = False, unresolved_only: bool = F
     oldest first. Entries carry author, created_at, body, url, is_bot, is_pending (an
     unsent draft) and, for reviews, state.
 
-    include_bots: keep robodoo, fw-bot and *[bot] entries. unresolved_only: only
+    include_bots: keep robodoo, fw-bot, odoo-mergebot and *[bot] entries. unresolved_only: only
     UNRESOLVED threads with the groups holding them. since: ISO time, only entries after it.
     """
     return tab.get_comments(_get_cfg(), ref, include_bots=include_bots,

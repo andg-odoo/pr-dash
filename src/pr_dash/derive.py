@@ -483,14 +483,15 @@ def has_pending_draft(node: dict, login: str) -> bool:
                for r in (node.get("reviews") or {}).get("nodes") or [])
 
 
-_BOT_LOGINS = {"robodoo", "fw-bot"}
+# GraphQL gives the GitHub App login without its "[bot]" suffix.
+_BOT_LOGINS = {"robodoo", "fw-bot", "odoo-mergebot"}
 
 _MD_LINK_RE = re.compile(r"\[([^\]]*)\]\((?:[^)]*)\)")
 _MD_NOISE_RE = re.compile(r"[`*_>#~]")
 
 
 def is_bot(login: str | None) -> bool:
-    """True for automation authors (robodoo, fw-bot, GitHub App `*[bot]`), so
+    """True for automation authors (robodoo, odoo-mergebot, fw-bot, GitHub App `*[bot]`), so
     callers can filter their noise from human discussion."""
     login = (login or "").lower()
     return login in _BOT_LOGINS or login.endswith("[bot]")
